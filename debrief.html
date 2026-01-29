@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intel Debrief | The Bunker</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* --- DEBRIEF TACTICAL OVERRIDES --- */
+        .debrief-container { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 25px; 
+            margin-top: 20px; 
+        }
+
+        .intel-nav { 
+            display: flex; 
+            justify-content: space-between; 
+            margin-bottom: 15px; 
+        }
+
+        .nav-arrow {
+            text-decoration: none; 
+            color: var(--nv-green); 
+            border: 1px solid var(--nv-green);
+            padding: 5px 15px; 
+            font-size: 0.7rem; 
+            background: rgba(34, 255, 85, 0.05);
+            transition: all 0.3s ease; 
+            text-transform: uppercase; 
+            letter-spacing: 1px; 
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .nav-arrow:hover { 
+            background: var(--nv-green); 
+            color: var(--bg-black); 
+            box-shadow: 0 0 10px var(--nv-glow); 
+        }
+
+        .nav-arrow.disabled { 
+            opacity: 0.2; 
+            pointer-events: none; 
+            filter: grayscale(1); 
+        }
+
+        .intel-header h1 { 
+            font-size: 2.8rem; 
+            margin: 0; 
+            color: var(--nv-green); 
+            text-shadow: 0 0 15px var(--nv-glow); 
+            min-height: 3.5rem; 
+            text-transform: uppercase;
+        }
+
+        .tag-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 15px 0; }
+        .tag { 
+            background: rgba(34, 255, 85, 0.1); 
+            border: 1px solid var(--nv-green); 
+            padding: 4px 10px; 
+            font-size: 0.7rem; 
+            text-transform: uppercase; 
+        }
+
+        /* HUD SECTION */
+        .hud-display {
+            display: flex; 
+            align-items: center; 
+            justify-content: space-around;
+            background: rgba(34, 255, 85, 0.02); 
+            border: 1px solid var(--nv-green);
+            padding: 30px; 
+            grid-column: span 2;
+            box-shadow: inset 0 0 15px var(--nv-glow);
+        }
+
+        .stats-container { width: 55%; }
+        .stat-row { margin-bottom: 15px; }
+        .stat-label { 
+            font-size: 0.7rem; 
+            display: flex; 
+            justify-content: space-between; 
+            margin-bottom: 5px; 
+            letter-spacing: 1px; 
+        }
+
+        .bar-bg { 
+            background: rgba(34, 255, 85, 0.1); 
+            height: 10px; 
+            width: 100%; 
+            position: relative; 
+            overflow: hidden; 
+        }
+
+        .bar-fill { 
+            background: var(--nv-green); 
+            height: 100%; 
+            width: 0%; 
+            transition: width 1.5s cubic-bezier(0.1, 0, 0.3, 1); 
+            box-shadow: 0 0 10px var(--nv-glow); 
+        }
+
+        /* INTEL GRID */
+        .intel-grid { 
+            grid-column: span 2; 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); 
+            gap: 15px; 
+        }
+
+        .data-block { 
+            border: 1px solid rgba(34, 255, 85, 0.3); 
+            background: rgba(34, 255, 85, 0.05); 
+            padding: 12px; 
+            position: relative; 
+        }
+
+        .data-block::before { 
+            content: ""; 
+            position: absolute; 
+            top: 0; left: 0; 
+            width: 4px; height: 100%; 
+            background: var(--nv-green); 
+        }
+
+        .block-label { 
+            font-size: 0.6rem; 
+            color: var(--nv-green); 
+            letter-spacing: 1px; 
+            margin-bottom: 4px; 
+            text-transform: uppercase; 
+            opacity: 0.8; 
+        }
+
+        .block-value { 
+            font-size: 1rem; 
+            font-weight: bold; 
+            color: #fff; 
+            font-family: monospace; 
+        }
+
+        .analysis-box { 
+            border: 1px solid var(--nv-green); 
+            padding: 20px; 
+            background: rgba(0, 0, 0, 0.5); 
+            position: relative; 
+        }
+
+        .analysis-box h3 { 
+            font-size: 0.8rem; 
+            color: var(--nv-green); 
+            margin: 0 0 15px 0; 
+            border-bottom: 1px solid var(--nv-green); 
+            display: inline-block; 
+        }
+
+        /* CIRCLE DISPLAY */
+        .circle-svg { width: 150px; height: 150px; transform: rotate(-90deg); }
+        .circle-bg { fill: none; stroke: rgba(34, 255, 85, 0.1); stroke-width: 10; }
+        .circle-progress { 
+            fill: none; 
+            stroke: var(--nv-green); 
+            stroke-width: 10; 
+            stroke-dasharray: 440; 
+            stroke-dashoffset: 440; 
+            transition: stroke-dashoffset 2s ease-in-out; 
+        }
+        .circle-text { 
+            position: absolute; 
+            font-size: 2.2rem; 
+            font-weight: bold; 
+            transform: translate(-50%, -50%); 
+            top: 50%; left: 50%; 
+        }
+
+        /* PRINTING PROTOCOL */
+        @media print {
+            .nav-arrow, .terminal-overlay, #prevBtn, #nextBtn, #themeBtn, body::after { display: none !important; }
+            body { background: white !important; color: black !important; filter: none !important; }
+            .container { width: 100% !important; border: none !important; max-width: 100% !important; margin: 0 !important; }
+            .data-block, .analysis-box, .hud-display { border: 1px solid #000 !important; color: black !important; background: none !important; box-shadow: none !important; }
+            #title, .block-label, h3, .tag, .block-value, .circle-text { color: black !important; text-shadow: none !important; }
+            .bar-bg { border: 1px solid black; background: #eee !important; }
+            .bar-fill { background: black !important; box-shadow: none !important; }
+            .circle-progress { stroke: black !important; }
+        }
+
+        @media (max-width: 768px) {
+            .debrief-container { grid-template-columns: 1fr; }
+            .hud-display { flex-direction: column; grid-column: span 1; }
+            .intel-grid { grid-template-columns: 1fr; }
+            .stats-container { width: 100%; margin-top: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="terminal-overlay"></div>
+    <div class="container">
+        
+        <div class="intel-nav">
+            <a href="index.html" class="nav-arrow"><< ARMORY</a>
+            <div style="display:flex; gap:10px;">
+                <button id="themeBtn" onclick="toggleTheme()" class="nav-arrow">MODE: NVG</button>
+                <button onclick="shareIntel()" class="nav-arrow">SHARE INTEL</button>
+                <a id="prevBtn" href="#" class="nav-arrow">PREV</a>
+                <a id="nextBtn" href="#" class="nav-arrow">NEXT</a>
+            </div>
+        </div>
+
+        <div class="intel-header">
+            <h1 id="title">-- INITIALIZING --</h1>
+            <div class="tag-row" id="tags"></div>
+        </div>
+
+        <div class="debrief-container">
+            <div class="hud-display">
+                <div style="position:relative;">
+                    <svg class="circle-svg">
+                        <circle class="circle-bg" cx="75" cy="75" r="70"></circle>
+                        <circle id="scoreCircle" class="circle-progress" cx="75" cy="75" r="70"></circle>
+                    </svg>
+                    <div id="scoreText" class="circle-text">0.0</div>
+                </div>
+
+                <div class="stats-container">
+                    <div class="stat-row">
+                        <div class="stat-label"><span>ACCURACY</span><span><span id="val-accuracy">0</span>%</span></div>
+                        <div class="bar-bg"><div class="bar-fill" id="bar-accuracy"></div></div>
+                    </div>
+                    <div class="stat-row">
+                        <div class="stat-label"><span>RE-WATCHABILITY</span><span><span id="val-rewatch">0</span>%</span></div>
+                        <div class="bar-bg"><div class="bar-fill" id="bar-rewatch"></div></div>
+                    </div>
+                    <div class="stat-row">
+                        <div class="stat-label"><span>CINEMATICS</span><span><span id="val-cinematics">0</span>%</span></div>
+                        <div class="bar-bg"><div class="bar-fill" id="bar-cinematics"></div></div>
+                    </div>
+                    <div class="stat-row">
+                        <div class="stat-label"><span>STORY DEPTH</span><span><span id="val-story">0</span>%</span></div>
+                        <div class="bar-bg"><div class="bar-fill" id="bar-story"></div></div>
+                    </div>
+                    <div class="stat-row">
+                        <div class="stat-label"><span>AUTHENTICITY</span><span><span id="val-authenticity">0</span>%</span></div>
+                        <div class="bar-bg"><div class="bar-fill" id="bar-authenticity"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="intel-grid">
+                <div class="data-block"><div class="block-label">MISSION TYPE</div><div id="val-genre" class="block-value">--</div></div>
+                <div class="data-block"><div class="block-label">DEPLOYED UNIT</div><div id="val-branch" class="block-value">--</div></div>
+                <div class="data-block"><div class="block-label">CONFLICT ERA</div><div id="val-era" class="block-value">--</div></div>
+                <div class="data-block"><div class="block-label">OP LENGTH</div><div id="val-runtime" class="block-value">--</div></div>
+                <div class="data-block"><div class="block-label">THEATER OF WAR</div><div id="val-country" class="block-value">--</div></div>
+            </div>
+
+            <div class="analysis-box">
+                <h3>MISSION ANALYSIS</h3>
+                <p id="analysis-text">Accessing satellite data...</p>
+            </div>
+
+            <div class="analysis-box">
+                <h3>PERSONNEL MANIFEST</h3>
+                <ul id="actor-list" style="list-style: none; padding: 0; font-size: 0.9rem; color: #ddd; line-height: 1.8;"></ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. THEME TOGGLE (Synced with style.css .thermal-mode) ---
+        function toggleTheme() {
+            const body = document.body;
+            const btn = document.getElementById('themeBtn');
+            body.classList.toggle('thermal-mode');
+            
+            const isThermal = body.classList.contains('thermal-mode');
+            localStorage.setItem('bunker-theme', isThermal ? 'thermal' : 'nvg');
+            btn.innerText = isThermal ? "MODE: THERMAL" : "MODE: NVG";
+        }
+
+        // --- 2. ENCRYPTED TEXT EFFECT ---
+        function scrambleText(element) {
+            const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789%&#$@";
+            let iteration = 0;
+            const originalText = element.innerText;
+            const interval = setInterval(() => {
+                element.innerText = originalText.split("").map((letter, index) => {
+                    if (index < iteration) return originalText[index];
+                    return letters[Math.floor(Math.random() * 41)];
+                }).join("");
+                if (iteration >= originalText.length) clearInterval(interval);
+                iteration += 1 / 3;
+            }, 30);
+        }
+
+        // --- 3. SHARING PROTOCOL ---
+        function shareIntel() {
+            const choice = confirm("DEBRIEF PROTOCOL:\nOK - Copy Direct Access Link\nCancel - Generate PDF Dossier");
+            if (choice) {
+                navigator.clipboard.writeText(window.location.href);
+                alert("ACCESS LINK ENCRYPTED AND COPIED TO CLIPBOARD.");
+            } else {
+                window.print();
+            }
+        }
+
+        // --- 4. ANIMATION ENGINE ---
+        function animateValue(id, start, end, duration, decimals = 1) {
+            const obj = document.getElementById(id);
+            if (!obj) return;
+            let startTime = null;
+            function step(timestamp) {
+                if (!startTime) startTime = timestamp;
+                const progress = Math.min((timestamp - startTime) / duration, 1);
+                const currentValue = progress * (parseFloat(end) - start) + start;
+                obj.innerText = decimals === 1 ? currentValue.toFixed(1) : Math.floor(currentValue);
+                if (progress < 1) window.requestAnimationFrame(step);
+                else obj.innerText = decimals === 1 ? parseFloat(end).toFixed(1) : (end || 0);
+            }
+            window.requestAnimationFrame(step);
+        }
+
+        // --- 5. CORE INITIALIZATION ---
+        async function initDebrief() {
+            // Apply saved theme preference
+            if (localStorage.getItem('bunker-theme') === 'thermal') {
+                document.body.classList.add('thermal-mode');
+                document.getElementById('themeBtn').innerText = "MODE: THERMAL";
+            }
+
+            const googleSheetURL = 'https://script.google.com/macros/s/AKfycbwhSUVZ9INyyi36EdQEBhPYxEKGjO2PFMYKSMrCDkfEaTODXP145EYjABcEHchtKG53/exec';
+            const urlParams = new URLSearchParams(window.location.search);
+            const movieId = urlParams.get('id');
+
+            try {
+                const res = await fetch(googleSheetURL, { redirect: "follow" });
+                const data = await res.json();
+                const movie = data.find(m => String(m.id) === String(movieId));
+
+                if (!movie) {
+                    document.getElementById('title').innerText = "DATA NOT FOUND";
+                    return;
+                }
+
+                // Title Display + Scramble Effect
+                const titleEl = document.getElementById('title');
+                titleEl.innerText = (movie.title || "UNKNOWN").toUpperCase();
+                scrambleText(titleEl);
+
+                // Populate Fields
+                document.getElementById('analysis-text').innerText = movie.intel_brief || movie.analysis || "No intelligence briefing on file.";
+                document.getElementById('val-genre').innerText = movie.main_genre || '--';
+                document.getElementById('val-branch').innerText = movie.branch || '--';
+                document.getElementById('val-era').innerText = movie.era || '--';
+                document.getElementById('val-runtime').innerText = movie.runtime || '--';
+                document.getElementById('val-country').innerText = movie.country || '--';
+
+                // Actors
+                let actors = movie.actors ? (typeof movie.actors === 'string' ? movie.actors.split(',') : movie.actors) : [];
+                document.getElementById('actor-list').innerHTML = actors.map(a => `<li>> ${a.trim()}</li>`).join('');
+
+                // Header Tags
+                const tags = [movie.year, movie.era, movie.main_genre];
+                document.getElementById('tags').innerHTML = tags.filter(t => t).map(t => `<span class="tag">${t}</span>`).join('');
+
+                // Score Circle
+                const score = parseFloat(movie.score) || 0;
+                document.getElementById('scoreCircle').style.strokeDashoffset = 440 - (440 * score) / 10;
+                animateValue("scoreText", 0, score, 2000, 1);
+
+                // Nested Stats Bars
+                if (movie.stats) {
+                    const statsToLoad = [
+                        { id: 'accuracy', val: movie.stats.accuracy },
+                        { id: 'rewatch', val: movie.stats.rewatch },
+                        { id: 'cinematics', val: movie.stats.cinematics },
+                        { id: 'story', val: movie.stats.story },
+                        { id: 'authenticity', val: movie.stats.authenticity }
+                    ];
+
+                    setTimeout(() => {
+                        statsToLoad.forEach(stat => {
+                            const bar = document.getElementById(`bar-${stat.id}`);
+                            const val = Number(stat.val) || 0;
+                            if (bar) bar.style.width = val + "%";
+                            animateValue(`val-${stat.id}`, 0, val, 1500, 0);
+                        });
+                    }, 600);
+                }
+
+                // Navigation Prev/Next
+                const idx = data.findIndex(m => String(m.id) === String(movieId));
+                const prev = document.getElementById('prevBtn'), next = document.getElementById('nextBtn');
+                if (idx > 0) prev.href = `debrief.html?id=${data[idx - 1].id}`; else prev.classList.add('disabled');
+                if (idx < data.length - 1) next.href = `debrief.html?id=${data[idx + 1].id}`; else next.classList.add('disabled');
+
+            } catch (err) {
+                console.error("DATA ACCESS FAILURE:", err);
+            }
+        }
+        initDebrief();
+    </script>
+</body>
+</html>

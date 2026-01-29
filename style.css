@@ -1,0 +1,353 @@
+/* --- TACTICAL ROOT VARIABLES --- */
+:root {
+    --nv-green: #22ff55;
+    --nv-glow: rgba(34, 255, 85, 0.4);
+    --bg-black: #0a0a0b;
+}
+
+/* --- BASE TERMINAL SETUP --- */
+body {
+    background-color: var(--bg-black);
+    color: var(--nv-green);
+    font-family: 'Courier New', Courier, monospace;
+    margin: 0;
+    overflow-x: hidden;
+}
+
+.terminal-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
+    background-size: 100% 4px;
+    z-index: 100;
+    pointer-events: none;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 20px;
+    position: relative;
+    z-index: 1;
+}
+
+/* --- HEADER --- */
+.tactical-header {
+    text-align: center;
+    border: 1px solid var(--nv-green);
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: inset 0 0 15px var(--nv-glow);
+}
+
+.header-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    margin-bottom: 15px;
+}
+
+.blink-dot {
+    height: 8px; width: 8px;
+    background-color: var(--nv-green);
+    border-radius: 50%;
+    display: inline-block;
+    animation: blink 1.5s infinite;
+    margin-right: 5px;
+}
+
+.glitch-title {
+    font-size: 3.5rem;
+    margin: 10px 0;
+    letter-spacing: 10px;
+    text-shadow: 0 0 20px var(--nv-glow);
+    text-transform: uppercase;
+}
+
+/* --- NAVIGATION TABS --- */
+.tactical-nav {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin: 25px 0;
+}
+
+.nav-btn {
+    background: rgba(34, 255, 85, 0.05);
+    border: 1px solid var(--nv-green);
+    color: var(--nv-green);
+    padding: 10px 25px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: bold;
+    clip-path: polygon(10% 0, 100% 0, 100% 70%, 90% 100%, 0 100%, 0% 30%);
+    transition: all 0.2s ease;
+}
+
+.nav-btn:hover {
+    background: var(--nv-green);
+    color: var(--bg-black);
+    box-shadow: 0 0 20px var(--nv-glow);
+    transform: translateY(-2px);
+}
+
+.nav-btn.active {
+    background: rgba(34, 255, 85, 0.2);
+    border: 2px solid var(--nv-green);
+    color: var(--nv-green);
+    box-shadow: inset 0 0 10px var(--nv-glow);
+}
+
+/* --- SEARCH & CONTROLS --- */
+.search-wrap {
+    display: flex;
+    justify-content: center;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+#movieSearch {
+    background: rgba(34, 255, 85, 0.05);
+    border: 1px solid var(--nv-green);
+    border-right: none;
+    color: var(--nv-green);
+    flex-grow: 1;
+    padding: 12px;
+    font-family: inherit;
+    outline: none;
+    text-transform: uppercase;
+}
+
+.tactical-search-btn {
+    background: var(--nv-green);
+    color: var(--bg-black);
+    border: 1px solid var(--nv-green);
+    padding: 12px 20px;
+    font-family: inherit;
+    font-weight: bold;
+    cursor: pointer;
+    letter-spacing: 1px;
+}
+
+.control-row {
+    margin: 20px 0 30px 0;
+    display: flex;
+    justify-content: flex-start;
+}
+
+.tactical-select {
+    background: rgba(0, 0, 0, 0.9);
+    color: var(--nv-green);
+    border: 1px solid var(--nv-green);
+    padding: 8px 12px;
+    font-family: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+/* --- MOVIE GRID & CARDS --- */
+.movie-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 30px;
+}
+
+.movie-card {
+    border: 1px solid var(--nv-green);
+    background: #111;
+    text-decoration: none;
+    color: inherit;
+    transition: 0.3s;
+    display: flex;
+    flex-direction: column;
+}
+
+.movie-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0 20px var(--nv-glow);
+}
+
+/* --- THE FORCED VISIBILITY FIX --- */
+.poster-wrap {
+    position: relative;
+    width: 100% !important;
+    height: 330px !important; /* Fixed height for debugging */
+    background: #1a1a1a;
+    overflow: hidden;
+    display: block !important;
+}
+
+.movie-card img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    display: block !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+}
+
+.movie-info {
+    padding: 15px;
+    border-top: 1px solid var(--nv-green);
+    background: rgba(34, 255, 85, 0.02);
+}
+
+.movie-title {
+    font-weight: bold;
+    font-size: 0.85rem;
+    margin-bottom: 5px;
+}
+
+.movie-meta {
+    font-size: 0.7rem;
+    opacity: 0.7;
+}
+
+/* --- ANIMATIONS --- */
+@keyframes blink {
+    0% { opacity: 0; }
+    50% { opacity: 1; }
+    100% { opacity: 0; }
+}
+.tactical-footer {
+    margin-top: 50px;
+    padding-bottom: 20px;
+    opacity: 0.6;
+    font-family: monospace;
+    font-size: 0.7rem;
+}
+
+.footer-line {
+    height: 1px;
+    background: linear-gradient(90deg, var(--nv-green), transparent);
+    margin-bottom: 10px;
+}
+
+.footer-content {
+    display: flex;
+    justify-content: space-between;
+    letter-spacing: 2px;
+}
+
+.status-online {
+    color: var(--nv-green);
+    text-shadow: 0 0 5px var(--nv-green);
+}
+@media (max-width: 480px) {
+    .movie-grid {
+        grid-template-columns: 1fr; /* Single column for mobile units */
+    }
+    .glitch-title {
+        font-size: 2rem; /* Shorter title for small screens */
+        letter-spacing: 4px;
+    }
+}
+/* --- LOADING HUD STYLES --- */
+.loading-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 100px 0;
+    text-align: center;
+}
+
+.spinner {
+    width: 50px;
+    height: 50px;
+    border: 3px solid rgba(34, 255, 85, 0.1);
+    border-top: 3px solid var(--nv-green);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: 20px;
+    box-shadow: 0 0 15px var(--nv-glow);
+}
+
+.loading-text {
+    font-size: 1rem;
+    letter-spacing: 4px;
+    color: var(--nv-green);
+    text-shadow: 0 0 10px var(--nv-glow);
+    animation: pulse 1.5s infinite;
+}
+
+.loading-subtext {
+    font-size: 0.6rem;
+    margin-top: 10px;
+    opacity: 0.5;
+    letter-spacing: 2px;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+body::after {
+    content: " ";
+    display: block;
+    position: fixed;
+    top: 0; left: 0; bottom: 0; right: 0;
+    background: rgba(18, 16, 16, 0.1);
+    opacity: 0;
+    z-index: 101;
+    pointer-events: none;
+    animation: flicker 0.15s infinite;
+}
+
+@keyframes flicker {
+    0% { opacity: 0.027; }
+    50% { opacity: 0.012; }
+    100% { opacity: 0.024; }
+}
+/* Thermal White Theme */
+body.thermal-mode {
+    --nv-green: #ffffff;
+    --nv-glow: rgba(255, 255, 255, 0.5);
+    filter: contrast(1.2) brightness(0.9);
+}
+body.thermal-mode .terminal-overlay {
+    background: linear-gradient(rgba(255, 255, 255, 0.05) 50%, rgba(0, 0, 0, 0.5) 50%);
+    background-size: 100% 2px;
+}
+/* The "Stamp" Container */
+.movie-card.completed {
+    filter: grayscale(1) brightness(0.7);
+    position: relative;
+}
+
+/* The Diagonal Stamp */
+.movie-card.completed::after {
+    content: "MISSION COMPLETE";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-45deg);
+    color: var(--nv-green);
+    border: 3px solid var(--nv-green);
+    padding: 10px;
+    font-size: 1.5rem;
+    font-weight: bold;
+    letter-spacing: 2px;
+    background: rgba(0, 0, 0, 0.7);
+    pointer-events: none; /* Allows you to still click the card */
+    z-index: 10;
+}
+
+/* The Three-Dot Button */
+.card-options {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    background: rgba(0,0,0,0.8);
+    border: 1px solid var(--nv-green);
+    color: var(--nv-green);
+    cursor: pointer;
+    padding: 2px 8px;
+    z-index: 5;
+}

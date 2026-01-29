@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MOS QUALIFICATION | The Bunker Archives</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .quiz-container {
+            border: 1px solid var(--nv-green);
+            background: rgba(34, 255, 85, 0.02);
+            padding: 30px;
+            max-width: 800px;
+            margin: 40px auto;
+            min-height: 450px;
+            position: relative;
+            box-shadow: inset 0 0 20px rgba(34, 255, 85, 0.05);
+            transition: opacity 0.3s;
+        }
+
+        .question-text {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            letter-spacing: 1px;
+            border-left: 3px solid var(--nv-green);
+            padding-left: 15px;
+            line-height: 1.5;
+        }
+
+        .option-btn {
+            display: block;
+            width: 100%;
+            background: rgba(34, 255, 85, 0.05);
+            border: 1px solid var(--nv-green);
+            color: var(--nv-green);
+            padding: 15px;
+            margin-bottom: 12px;
+            text-align: left;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+        }
+
+        .option-btn:hover {
+            background: var(--nv-green);
+            color: #000;
+            box-shadow: 0 0 15px var(--nv-glow);
+        }
+
+        .result-screen {
+            text-align: center;
+            display: none;
+            padding: 40px 0;
+        }
+
+        .rank-display {
+            font-size: 2.8rem;
+            margin: 25px 0;
+            text-shadow: 0 0 20px var(--nv-glow);
+            font-weight: bold;
+            letter-spacing: 5px;
+        }
+
+        #progress-bar-container {
+            width: 100%;
+            height: 4px;
+            background: rgba(34, 255, 85, 0.1);
+            margin-bottom: 20px;
+        }
+
+        #progress-bar-fill {
+            height: 100%;
+            background: var(--nv-green);
+            width: 0%;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px var(--nv-green);
+        }
+
+        /* --- TANK SIM OVERLAY --- */
+        #tank-sim-layer {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            z-index: 9999;
+            padding: 20px;
+            box-sizing: border-box;
+            color: var(--nv-green);
+            font-family: monospace;
+        }
+        #gameCanvas {
+            border: 1px solid var(--nv-green);
+            background: #050505;
+            width: 100%;
+            height: 50vh;
+            display: block;
+        }
+        .sim-ui { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; max-width: 600px; margin-left: auto; margin-right: auto; }
+        .sim-ui input { width: 100%; accent-color: var(--nv-green); }
+
+        /* --- GLITCH ANIMATION --- */
+        .glitch-mode { animation: shake 0.1s infinite; filter: invert(1) hue-rotate(90deg); }
+        @keyframes shake {
+            0% { transform: translate(2px, 2px); }
+            50% { transform: translate(-2px, -2px); }
+            100% { transform: translate(0, 0); }
+        }
+
+        @media (max-width: 600px) {
+            .quiz-container { padding: 20px; margin: 20px 10px; }
+            .question-text { font-size: 1rem; }
+            .rank-display { font-size: 1.8rem; }
+        }
+    </style>
+</head>
+<body id="eval-body">
+    <div class="terminal-overlay"></div>
+
+    <div id="tank-sim-layer">
+        <div style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:0.8rem;">
+            <span>[ SYSTEM_CRASH: OVERRIDE_ACTIVE ]</span>
+            <span id="sim-status">WAITING FOR FIRE MISSION...</span>
+        </div>
+        <canvas id="gameCanvas"></canvas>
+        <div class="sim-ui">
+            <div style="border:1px solid rgba(34,255,85,0.3); padding:10px;">
+                <label>ANGLE: <span id="angVal">45</span>°</label>
+                <input type="range" id="angInput" min="0" max="90" value="45">
+            </div>
+            <div style="border:1px solid rgba(34,255,85,0.3); padding:10px;">
+                <label>POWER: <span id="pwrVal">50</span></label>
+                <input type="range" id="pwrInput" min="10" max="100" value="50">
+            </div>
+            <button onclick="fireTank()" style="grid-column: span 2; padding:15px; background:var(--nv-green); color:#000; border:none; font-weight:bold; cursor:pointer;">EXECUTE FIRE MISSION</button>
+            <button onclick="location.reload()" style="grid-column: span 2; background:transparent; color:red; border:none; font-size:0.7rem; cursor:pointer;">[ ABORT_AND_REBOOT_SYSTEM ]</button>
+        </div>
+    </div>
+
+    <div class="container" id="main-content">
+        <header class="tactical-header">
+            <div class="header-top">
+                <a href="index.html" class="nav-btn" style="text-decoration: none;">[ EXIT TO ARMORY ]</a>
+                <span class="status-text">EXAM_ID: MOS_QUAL_10.v2</span>
+            </div>
+            <h1 class="glitch-title">MOS QUAL</h1>
+        </header>
+
+        <main class="quiz-container">
+            <div id="quiz-box">
+                <div id="progress-bar-container">
+                    <div id="progress-bar-fill"></div>
+                </div>
+                <div id="q-meta" style="font-size: 0.7rem; margin-bottom: 10px; opacity: 0.6; letter-spacing: 2px;">
+                    QUESTION: <span id="current-idx">1</span> / 10
+                </div>
+                <div class="question-text" id="question">INITIALIZING ENCRYPTED EXAM...</div>
+                <div id="options"></div>
+            </div>
+
+            <div id="result-screen" class="result-screen">
+                <h2 style="letter-spacing: 5px;">QUALIFICATION COMPLETE</h2>
+                <div class="footer-line" style="margin: 20px auto; width: 50%;"></div>
+                <p style="opacity: 0.7;">FINAL ASSESSMENT RANK:</p>
+                <div id="rank" class="rank-display">CIVILIAN</div>
+                <p id="score-text" style="font-size: 1.2rem; letter-spacing: 3px;">SCORE: 0 / 10</p>
+                
+                <div style="margin-top: 40px;">
+                    <button onclick="location.reload()" class="nav-btn">RE-TAKE EXAM</button>
+                    <a href="index.html" class="nav-btn" style="text-decoration: none; margin-left: 10px;">RETURN TO ARMORY</a>
+                </div>
+            </div>
+        </main>
+
+        <footer class="tactical-footer">
+            <div class="footer-line"></div>
+            <div class="footer-content">
+                <span>SYSTEM: BUNKER_OS</span>
+                <span onclick="triggerTankSim()" style="cursor:pointer; opacity:0.3;">v2.0.4-STABLE</span>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // --- THEME SYNC ---
+        if (localStorage.getItem('bunker-theme') === 'thermal') {
+            document.body.classList.add('thermal-mode');
+        }
+
+        const quizData = [
+            { q: "In 'Black Hawk Down', which unit is responsible for the fast-rope insertion?", options: ["75th Ranger Regiment", "Navy SEALs", "101st Airborne", "Green Berets"], correct: 0 },
+            { q: "What is the primary weapon used by Private Jackson in 'Saving Private Ryan'?", options: ["M1 Garand", "M1903A4 Springfield", "M1 Carbine", "Thompson SMG"], correct: 1 },
+            { q: "Which conflict serves as the setting for '13 Hours'?", options: ["Battle of Mogadishu", "Siege of Benghazi", "Fall of Kabul", "Operation Red Wings"], correct: 1 },
+            { q: "In 'Fury', what is the name painted on the barrel of Wardaddy's Sherman tank?", options: ["Old Phyllis", "Fury", "Lucy Sue", "War Pig"], correct: 1 },
+            { q: "What does the code-word 'Irene' mean in tactical cinema context?", options: ["Retreat", "Mission Launch", "Casualty Inbound", "Radio Silence"], correct: 1 },
+            { q: "In 'Lone Survivor', what was the official name of the mission?", options: ["Operation Neptune Spear", "Operation Red Wings", "Operation Anaconda", "Operation Rock Avalanche"], correct: 1 },
+            { q: "Which film depicts the real-life defense of Outpost Keating in Afghanistan?", options: ["The Outpost", "Hyena Road", "12 Strong", "Kilo Two Bravo"], correct: 0 },
+            { q: "In '12 Strong', what unconventional 'vehicle' do the Special Forces use to navigate Afghan terrain?", options: ["ATVs", "Mountain Bikes", "Horses", "Dirt Bikes"], correct: 2 },
+            { q: "In 'Hacksaw Ridge', Desmond Doss serves as what type of soldier?", options: ["Forward Observer", "Combat Medic", "Radio Operator", "Combat Engineer"], correct: 1 },
+            { q: "What color smoke is traditionally used to mark a 'friendly' LZ in war films?", options: ["Red", "Green", "Yellow", "Purple"], correct: 1 }
+        ];
+
+        let currentQ = 0;
+        let score = 0;
+
+        function loadQuestion() {
+            const q = quizData[currentQ];
+            document.getElementById('current-idx').innerText = currentQ + 1;
+            const progressFill = ( (currentQ) / quizData.length ) * 100;
+            document.getElementById('progress-bar-fill').style.width = `${progressFill}%`;
+
+            document.getElementById('question').innerText = q.q;
+            const optionsBox = document.getElementById('options');
+            optionsBox.innerHTML = '';
+
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = `> ${opt}`;
+                btn.onclick = () => checkAnswer(index);
+                optionsBox.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(choice) {
+            if (choice === quizData[currentQ].correct) score++;
+            currentQ++;
+            if (currentQ < quizData.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            document.getElementById('progress-bar-fill').style.width = `100%`;
+            document.getElementById('quiz-box').style.display = 'none';
+            const screen = document.getElementById('result-screen');
+            screen.style.display = 'block';
+            
+            let rank = "CIVILIAN";
+            let color = "var(--nv-green)";
+
+            if (score === 10) { rank = "TIER 1 OPERATOR"; }
+            else if (score >= 8) { rank = "SQUAD LEADER"; }
+            else if (score >= 6) { rank = "BOOTS ON GROUND"; color = "#ffffff"; }
+            else if (score >= 4) { rank = "RECRUIT"; color = "#aaaaaa"; }
+
+            const rankDisplay = document.getElementById('rank');
+            rankDisplay.innerText = rank;
+            rankDisplay.style.color = color;
+            document.getElementById('score-text').innerText = `SCORE: ${score} / ${quizData.length}`;
+
+            localStorage.setItem('user-rank', rank);
+            localStorage.setItem('user-score', score);
+        }
+
+        // --- TANK SIM INTEGRATION ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let terrain = [], playerPos = {x:60, y:0}, cpuPos = {x:0, y:0}, isTurn = true;
+
+        function triggerTankSim() {
+            document.body.classList.add('glitch-mode');
+            setTimeout(() => {
+                document.body.classList.remove('glitch-mode');
+                document.getElementById('main-content').style.display = 'none';
+                document.getElementById('tank-sim-layer').style.display = 'block';
+                startSim();
+            }, 800);
+        }
+
+        function startSim() {
+            canvas.width = window.innerWidth - 40;
+            canvas.height = window.innerHeight * 0.5;
+            cpuPos.x = canvas.width - 60;
+            let h = canvas.height * 0.8;
+            for(let x=0; x<canvas.width; x++) {
+                h += (Math.random() - 0.5) * 5;
+                terrain[x] = Math.min(Math.max(h, 100), canvas.height - 20);
+            }
+            playerPos.y = terrain[playerPos.x] - 5;
+            cpuPos.y = terrain[cpuPos.x] - 5;
+            renderSim();
+        }
+
+        function renderSim() {
+            ctx.clearRect(0,0,canvas.width, canvas.height);
+            ctx.strokeStyle = '#22ff55';
+            ctx.beginPath();
+            ctx.moveTo(0, terrain[0]);
+            for(let x=0; x<terrain.length; x++) ctx.lineTo(x, terrain[x]);
+            ctx.stroke();
+            ctx.fillStyle = '#22ff55'; ctx.fillRect(playerPos.x-5, playerPos.y-5, 10, 5);
+            ctx.fillStyle = '#ff4444'; ctx.fillRect(cpuPos.x-5, cpuPos.y-5, 10, 5);
+        }
+
+        function fireTank() {
+            if(!isTurn) return;
+            shoot(playerPos.x, playerPos.y, document.getElementById('angInput').value, document.getElementById('pwrInput').value, true);
+        }
+
+        function shoot(sx, sy, ang, pwr, isP) {
+            let t = 0, rad = ang * Math.PI / 180;
+            let vx = Math.cos(rad) * (pwr/5) * (isP ? 1 : -1);
+            let vy = -Math.sin(rad) * (pwr/5);
+            const iv = setInterval(() => {
+                let x = sx + vx * t, y = sy + vy * t + 0.5 * 0.15 * t * t;
+                renderSim(); ctx.beginPath(); ctx.arc(x,y,2,0,7); ctx.fill();
+                if(x < 0 || x > canvas.width || y > terrain[Math.floor(x)]) {
+                    clearInterval(iv);
+                    let target = isP ? cpuPos : playerPos;
+                    if(Math.hypot(x-target.x, y-target.y) < 15) {
+                        alert(isP ? "DIRECT HIT. RANK UPGRADED." : "UNIT DESTROYED.");
+                        if(isP) {
+                            localStorage.setItem('user-rank', 'TANK COMMANDER');
+                            localStorage.setItem('user-score', 15);
+                        }
+                        location.href='record.html';
+                    } else {
+                        isTurn = !isTurn;
+                        if(!isTurn) setTimeout(() => shoot(cpuPos.x, cpuPos.y, 45, 55, false), 800);
+                    }
+                }
+                t++;
+            }, 20);
+        }
+
+        document.getElementById('angInput').oninput = function() { document.getElementById('angVal').innerText = this.value; };
+        document.getElementById('pwrInput').oninput = function() { document.getElementById('pwrVal').innerText = this.value; };
+
+        loadQuestion();
+    </script>
+</body>
+</html>

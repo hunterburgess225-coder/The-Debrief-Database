@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>THE DEBRIEF | Tactical Intel Repository</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* --- LAYOUT & NAV --- */
+        .tactical-nav { flex-wrap: wrap; }
+        .control-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; }
+        .nav-link { text-decoration: none; }
+
+        /* --- SEARCH BAR --- */
+        .search-wrap { width: 100%; margin-top: 15px; }
+        .search-inner-container { display: flex; width: 100%; position: relative; }
+        #movieSearch { 
+            flex-grow: 1; 
+            padding: 15px;
+            padding-right: 45px; 
+            font-size: 1.1rem !important;
+        }
+
+        /* --- TACTICAL CARD OVERLAYS --- */
+        .movie-card { position: relative; cursor: default; overflow: hidden; }
+        
+        .mission-stamp {
+            display: none;
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) rotate(-45deg);
+            border: 3px solid var(--nv-green);
+            color: var(--nv-green);
+            padding: 5px 15px;
+            font-weight: bold;
+            font-size: 1.4rem;
+            background: rgba(0,0,0,0.9);
+            z-index: 5;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+
+        .mission-complete-status .poster-wrap { filter: grayscale(1) brightness(0.4); }
+        .mission-complete-status .mission-stamp { display: block; }
+
+        /* --- MOVIE INFO & SMART SCROLLING TITLE --- */
+        .movie-info {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.8);
+        }
+
+        .title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 8px;
+            overflow: hidden;
+            position: relative;
+            mask-image: linear-gradient(to right, black 85%, transparent 100%);
+            -webkit-mask-image: linear-gradient(to right, black 85%, transparent 100%);
+        }
+
+        .movie-title {
+            flex: 1;
+            margin: 0;
+            padding-right: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.2rem !important;
+            color: #ffffff;
+            text-shadow: 0 0 10px rgba(34, 255, 85, 0.5);
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .movie-title span {
+            display: inline-block;
+            will-change: transform;
+        }
+
+        .movie-card:hover .movie-title.scroll-active span {
+            animation: tactical-marquee 8s linear infinite;
+            padding-left: 30px; 
+        }
+
+        @keyframes tactical-marquee {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-100%); }
+        }
+
+        .card-options-trigger {
+            color: var(--nv-green);
+            font-size: 1.8rem;
+            cursor: pointer;
+            line-height: 1;
+            padding: 0 5px 0 10px;
+            flex-shrink: 0;
+            background: linear-gradient(to right, transparent, rgba(0,0,0,0.9) 20%);
+            z-index: 10;
+        }
+
+        /* --- POPUP MENU --- */
+        .tactical-card-menu {
+            display: none;
+            position: absolute;
+            bottom: 100%; 
+            right: 10px;
+            background: #000;
+            border: 2px solid var(--nv-green);
+            z-index: 20;
+            min-width: 220px;
+            margin-bottom: 5px;
+        }
+
+        .tactical-card-menu button {
+            display: block;
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: var(--nv-green);
+            padding: 12px 15px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            text-align: right;
+            cursor: pointer;
+            border-bottom: 1px solid rgba(34, 255, 85, 0.1);
+        }
+        .tactical-card-menu button:hover { background: var(--nv-green); color: #000; }
+
+        /* --- META TRACK & CHIPS --- */
+        .meta-row { margin-top: 10px; overflow: hidden; width: 100%; position: relative; height: 32px; }
+        .meta-track { display: flex; gap: 10px; width: max-content; }
+        .movie-card:hover .meta-track { animation: meta-scroll 12s linear infinite; }
+        
+        @keyframes meta-scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+        .intel-chip {
+            border: 2px solid var(--nv-green);
+            padding: 4px 10px;
+            font-size: 0.75rem;
+            color: var(--nv-green);
+            background: rgba(34, 255, 85, 0.1);
+            white-space: nowrap;
+        }
+        .intel-label { color: #ffffff; margin-right: 6px; font-weight: 900; }
+
+        .brief-preview {
+            font-size: 0.85rem;
+            color: #dddddd;
+            margin-top: 12px;
+            border-left: 3px solid var(--nv-green);
+            padding-left: 10px;
+            max-height: 45px;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+
+        /* --- FILTER PANEL --- */
+        .filter-panel {
+            display: none;
+            background: rgba(0, 15, 0, 0.95);
+            border: 2px solid var(--nv-green);
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 0 30px rgba(34, 255, 85, 0.2);
+            z-index: 100;
+        }
+        .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 25px; }
+        .filter-group-title {
+            color: var(--nv-green);
+            font-size: 0.9rem;
+            font-weight: bold;
+            border-bottom: 1px solid rgba(34, 255, 85, 0.4);
+            margin-bottom: 12px;
+            padding-bottom: 5px;
+            letter-spacing: 1px;
+        }
+        .filter-option { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 0.85rem; color: #fff; cursor: pointer; text-transform: uppercase; }
+        .filter-option input { cursor: pointer; accent-color: var(--nv-green); }
+        
+        .nav-btn { font-size: 0.85rem !important; padding: 10px 15px; cursor: pointer; text-decoration: none; display: inline-block; color: var(--nv-green); border: 1px solid var(--nv-green); background: rgba(34, 255, 85, 0.05);}
+        .nav-btn.active { background: var(--nv-green); color: #000; }
+    </style>
+</head>
+<body id="terminal-body">
+
+    <div class="terminal-overlay"></div>
+
+    <div class="container">
+       <header class="tactical-header">
+            <div class="header-top">
+                <div class="status-group">
+                    <span class="blink-dot"></span>
+                    <span id="systemStatus" class="status-text">SYSTEM: SECURE (CLOUD LINK)</span>
+                </div>
+                <div class="clearance-level">ACCESS LEVEL: 04</div>
+            </div>
+
+            <h1 class="glitch-title">THE DEBRIEF</h1>
+
+            <nav class="tactical-nav">
+                <button id="btn-all" class="nav-btn active" onclick="filterNode('all')">ARMORY</button>
+                <button id="btn-fav" class="nav-btn" onclick="filterNode('favorites')">HVTs</button>
+                <a href="record.html" class="nav-btn">SERVICE RECORD</a>
+                <a href="eval.html" class="nav-btn">MOS EVAL</a>
+            </nav>
+
+            <div class="search-wrap">
+                <div class="search-inner-container">
+                    <input type="text" id="movieSearch" placeholder="[ ENTER SEARCH PARAMETERS... ]" oninput="toggleClearBtn()">
+                    <button id="clearSearch" onclick="clearInput()" style="display: none; position: absolute; right: 110px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: var(--nv-green); cursor: pointer; font-family: monospace; font-size: 1.5rem; z-index: 10;">×</button>
+                    <button id="searchBtn" class="tactical-search-btn">EXECUTE</button>
+                </div>
+            </div>
+        </header>
+
+        <div class="control-row">
+            <div style="display: flex; gap: 10px;">
+                <select id="sortSelect" class="tactical-select">
+                    <option value="default">SORT: DEFAULT</option>
+                    <option value="score">SORT: HIGHEST SCORE</option>
+                    <option value="year">SORT: NEWEST</option>
+                    <option value="title">SORT: A-Z</option>
+                    <option value="shuffle">SORT: RANDOM SHUFFLE</option>
+                </select>
+                <button onclick="toggleFilterPanel()" class="nav-btn" id="filter-panel-btn" style="font-size: 0.7rem;">[ ⚙ FILTER ARSENAL ]</button>
+            </div>
+            <button onclick="toggleVision()" class="nav-btn" id="vision-toggle" style="font-size: 0.6rem; padding: 5px 10px;">[ MODE: NVG ]</button>
+        </div>
+
+        <div id="filterPanel" class="filter-panel">
+            <div class="filter-grid">
+                <div>
+                    <div class="filter-group-title">CONFLICT ERA</div>
+                    <div id="eraFilters"></div>
+                </div>
+                <div>
+                    <div class="filter-group-title">BRANCH / UNIT</div>
+                    <div id="branchFilters"></div>
+                </div>
+                <div>
+                    <div class="filter-group-title">MISSION TYPE</div>
+                    <div id="genreFilters"></div>
+                </div>
+                <div>
+                    <div class="filter-group-title">INTEL CLASSIFICATION</div>
+                    <div id="classificationFilters"></div>
+                </div>
+            </div>
+            <div class="filter-actions" style="margin-top:20px; display:flex; gap:10px;">
+                <button class="nav-btn" onclick="applyFilters()" style="background: var(--nv-green); color: #000;">APPLY FILTERS</button>
+                <button class="nav-btn" onclick="resetFilters()">RESET ALL</button>
+                <button class="nav-btn" onclick="toggleFilterPanel()">CLOSE</button>
+            </div>
+        </div>
+
+        <div id="loadingHud" class="loading-container">
+            <div class="spinner"></div>
+            <div class="loading-text">ESTABLISHING SATELLITE LINK...</div>
+        </div>
+
+        <main id="movieGrid" class="movie-grid"></main>
+
+        <footer class="tactical-footer">
+            <div class="footer-line"></div>
+            <div class="footer-content">
+                <span class="system-id">BUNKER_OS v2.4.0</span>
+                <span class="status-online">SATELLITE LINK: ACTIVE</span>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        let movieData = []; 
+
+        // --- 1. THEME & INITIALIZATION ---
+        if (localStorage.getItem('bunker-theme') === 'thermal') {
+            document.body.classList.add('thermal-mode');
+            const btn = document.getElementById('vision-toggle');
+            if(btn) btn.innerText = "[ MODE: THERMAL ]";
+        }
+
+        function getClassColor(status) {
+            if (!status) return 'var(--nv-green)';
+            const s = status.toLowerCase();
+            if (s.includes('true') || s.includes('hist')) return '#ffcc00'; 
+            if (s.includes('doc')) return '#00ccff'; 
+            return 'var(--nv-green)'; 
+        }
+
+        // --- STABILIZED DATA LOAD ---
+        async function loadBunkerData() {
+            const googleSheetURL = 'https://script.google.com/macros/s/AKfycbwhSUVZ9INyyi36EdQEBhPYxEKGjO2PFMYKSMrCDkfEaTODXP145EYjABcEHchtKG53/exec';
+            const loadingHud = document.getElementById('loadingHud');
+            const grid = document.getElementById('movieGrid');
+
+            try {
+                // Added a 'cache: no-store' to force a fresh signal every time
+                const response = await fetch(googleSheetURL, { 
+                    method: 'GET',
+                    redirect: "follow"
+                });
+
+                if (!response.ok) throw new Error('Network response was not ok');
+
+                movieData = await response.json();
+                
+                // DATA CLEANING: Ensure every movie has a title string to prevent sort crashes
+                movieData = movieData.map(m => ({
+                    ...m,
+                    title: m.title ? String(m.title) : "UNTITLED ASSET"
+                }));
+
+                loadingHud.style.display = 'none';
+                buildDynamicFilters();
+                renderGrid(movieData); 
+            } catch (err) {
+                console.error("Satellite Link Error:", err);
+                loadingHud.style.display = 'none';
+                grid.innerHTML = `<div style="text-align:center; padding:50px;">
+                    <p style="color:red; font-weight:bold;">[ ! ] SATELLITE LINK DISRUPTED</p>
+                    <button class="nav-btn" onclick="location.reload()">RE-ESTABLISH LINK</button>
+                </div>`;
+            }
+        }
+
+        // --- 2. ACCESS LOGIC ---
+        function addToWatchlist(movieId) {
+            const movie = movieData.find(m => String(m.id) === String(movieId));
+            let playlists = JSON.parse(localStorage.getItem('bunker-playlists')) || {};
+            const opNames = Object.keys(playlists);
+            if (opNames.length === 0) {
+                alert("PROTOCOL ERROR: NO ACTIVE OPERATIONS FOUND.");
+                window.location.href = 'record.html';
+                return;
+            }
+            const choice = prompt(`SELECT DESTINATION:\n${opNames.join('\n')}`);
+            if (choice && playlists[choice.toUpperCase().trim()]) {
+                const targetOp = choice.toUpperCase().trim();
+                playlists[targetOp].push({ id: movie.id, title: movie.title, poster: movie.poster });
+                localStorage.setItem('bunker-playlists', JSON.stringify(playlists));
+                alert("ASSET SECURED.");
+            }
+        }
+
+        function requestAccess(title) {
+            window.open(`https://www.justwatch.com/us/search?q=${encodeURIComponent(title)}`, '_blank');
+        }
+
+        function generateIntelLink(movieId) {
+            const intelLink = `${window.location.href.split('index.html')[0]}debrief.html?id=${movieId}`;
+            navigator.clipboard.writeText(intelLink);
+            alert("LINK COPIED.");
+        }
+
+        // --- 3. UI CONTROLS ---
+        function toggleVision() {
+            document.body.classList.toggle('thermal-mode');
+            const isThermal = document.body.classList.contains('thermal-mode');
+            localStorage.setItem('bunker-theme', isThermal ? 'thermal' : 'nvg');
+            document.getElementById('vision-toggle').innerText = isThermal ? "[ MODE: THERMAL ]" : "[ MODE: NVG ]";
+        }
+
+        function toggleClearBtn() {
+            const input = document.getElementById('movieSearch');
+            document.getElementById('clearSearch').style.display = input.value.length > 0 ? 'block' : 'none';
+        }
+
+        function clearInput() {
+            document.getElementById('movieSearch').value = '';
+            document.getElementById('clearSearch').style.display = 'none';
+            renderGrid(movieData);
+        }
+
+        function toggleFilterPanel() {
+            const panel = document.getElementById('filterPanel');
+            panel.style.display = (panel.style.display === 'block') ? 'none' : 'block';
+        }
+
+        function toggleCardMenu(event, id) {
+            event.stopPropagation();
+            const menu = document.getElementById(`menu-${id}`);
+            document.querySelectorAll('.tactical-card-menu').forEach(m => { if(m !== menu) m.style.display = 'none'; });
+            menu.style.display = (menu.style.display === 'block') ? 'none' : 'block';
+        }
+
+        window.onclick = (e) => {
+            if (!e.target.matches('.card-options-trigger')) {
+                document.querySelectorAll('.tactical-card-menu').forEach(m => m.style.display = 'none');
+            }
+        };
+
+        // --- 4. RENDER & FILTERS ---
+        function renderGrid(data) {
+            const grid = document.getElementById('movieGrid');
+            grid.innerHTML = ''; 
+            const statusText = document.getElementById('systemStatus');
+            if(statusText) statusText.innerHTML = `SYSTEM: SECURE | <span style="color:var(--nv-green)">${data.length} ASSETS</span>`;
+
+            data.forEach(movie => {
+                const card = document.createElement('div');
+                card.className = 'movie-card';
+                if (localStorage.getItem(`complete_${movie.id}`) === 'true') card.classList.add('mission-complete-status');
+                
+                card.innerHTML = `
+                    <div class="poster-wrap" onclick="window.location.href='debrief.html?id=${movie.id}'">
+                        <img src="${movie.poster}" alt="${movie.title}" onerror="this.src='https://via.placeholder.com/500x750?text=CLASSIFIED'">
+                        <div class="scanline-overlay"></div>
+                        <div class="mission-stamp">MISSION COMPLETE</div>
+                    </div>
+                    <div class="movie-info">
+                        <div class="title-row">
+                            <div class="movie-title" onclick="window.location.href='debrief.html?id=${movie.id}'">
+                                <span>${movie.title.toUpperCase()}</span>
+                            </div>
+                            <div class="card-options-trigger" onclick="toggleCardMenu(event, '${movie.id}')">⋮</div>
+                        </div>
+                        <div id="menu-${movie.id}" class="tactical-card-menu">
+                            <button onclick="addToWatchlist('${movie.id}')">[ LOG TO OPERATION ]</button>
+                            <button onclick="requestAccess('${movie.title}')" style="color:#66ccff;">[ REQUEST ACCESS ]</button>
+                            <button onclick="generateIntelLink('${movie.id}')">[ GENERATE INTEL LINK ]</button>
+                        </div>
+                        <div class="meta-row" onclick="window.location.href='debrief.html?id=${movie.id}'">
+                            <div class="meta-track">
+                                <div class="intel-chip" style="border-color: ${getClassColor(movie.classification)}">
+                                    <span class="intel-label">CLASS:</span>${(movie.classification || 'UNASSIGNED').toUpperCase()}
+                                </div>
+                                <div class="intel-chip"><span class="intel-label">TYPE:</span>${movie.main_genre || 'N/A'}</div>
+                                <div class="intel-chip"><span class="intel-label">UNIT:</span>${movie.branch || 'JOINT'}</div>
+                                <div class="intel-chip"><span class="intel-label">ERA:</span>${movie.era || 'UNK'}</div>
+                                <div class="intel-chip"><span class="intel-label">DUR:</span>${movie.runtime || '--'}</div>
+                            </div>
+                        </div>
+                        <div class="brief-preview" onclick="window.location.href='debrief.html?id=${movie.id}'">${movie.intel_brief || 'CLASSIFIED ASSET INFORMATION PENDING...'}</div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function buildDynamicFilters() {
+            const eras = [...new Set(movieData.map(m => m.era).filter(Boolean))].sort();
+            const branches = [...new Set(movieData.map(m => m.branch).filter(Boolean))].sort();
+            const genres = [...new Set(movieData.map(m => m.main_genre).filter(Boolean))].sort();
+            const classes = [...new Set(movieData.map(m => m.classification).filter(Boolean))].sort();
+            
+            document.getElementById('eraFilters').innerHTML = eras.map(e => `<label class="filter-option"><input type="checkbox" class="era-check" value="${e}"> ${e}</label>`).join('');
+            document.getElementById('branchFilters').innerHTML = branches.map(b => `<label class="filter-option"><input type="checkbox" class="branch-check" value="${b}"> ${b}</label>`).join('');
+            document.getElementById('genreFilters').innerHTML = genres.map(g => `<label class="filter-option"><input type="checkbox" class="genre-check" value="${g}"> ${g.toUpperCase()}</label>`).join('');
+            document.getElementById('classificationFilters').innerHTML = classes.map(c => `<label class="filter-option"><input type="checkbox" class="class-check" value="${c}"> ${c.toUpperCase()}</label>`).join('');
+        }
+
+        function applyFilters() {
+            const selectedEras = Array.from(document.querySelectorAll('.era-check:checked')).map(cb => cb.value);
+            const selectedBranches = Array.from(document.querySelectorAll('.branch-check:checked')).map(cb => cb.value);
+            const selectedGenres = Array.from(document.querySelectorAll('.genre-check:checked')).map(cb => cb.value.toLowerCase());
+            const selectedClasses = Array.from(document.querySelectorAll('.class-check:checked')).map(cb => cb.value);
+
+            const filtered = movieData.filter(movie => {
+                const eraMatch = selectedEras.length === 0 || selectedEras.includes(movie.era);
+                const branchMatch = selectedBranches.length === 0 || selectedBranches.includes(movie.branch);
+                const movieGenre = (movie.main_genre || "").toString().toLowerCase();
+                const genreMatch = selectedGenres.length === 0 || selectedGenres.some(g => movieGenre.includes(g));
+                const classMatch = selectedClasses.length === 0 || selectedClasses.includes(movie.classification);
+                return eraMatch && branchMatch && genreMatch && classMatch;
+            });
+            renderGrid(filtered);
+        }
+
+        function resetFilters() {
+            document.querySelectorAll('#filterPanel input[type="checkbox"]').forEach(cb => cb.checked = false);
+            renderGrid(movieData);
+        }
+
+        function executeSearch() {
+            const term = document.getElementById('movieSearch').value.toLowerCase();
+            const filtered = movieData.filter(m => 
+                (m.title && m.title.toString().toLowerCase().includes(term)) || 
+                (m.branch && m.branch.toString().toLowerCase().includes(term)) ||
+                (m.classification && m.classification.toString().toLowerCase().includes(term))
+            );
+            renderGrid(filtered);
+        }
+
+        // --- SORT LOGIC (IMPROVED) ---
+        document.getElementById('sortSelect').addEventListener('change', (e) => {
+            let sorted = [...movieData]; 
+            const val = e.target.value;
+
+            if (val === 'score') {
+                sorted.sort((a, b) => (parseFloat(b.score) || 0) - (parseFloat(a.score) || 0));
+            } 
+            else if (val === 'year') {
+                sorted.sort((a, b) => (parseInt(b.year) || 0) - (parseInt(a.year) || 0));
+            } 
+            else if (val === 'title') {
+                // Use numeric: true so "13 Hours" comes before "Black Hawk Down"
+                // but "2 Guns" comes before "13 Hours"
+                sorted.sort((a, b) => a.title.localeCompare(b.title, undefined, {numeric: true, sensitivity: 'base'}));
+            }
+            else if (val === 'shuffle') {
+                for (let i = sorted.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [sorted[i], sorted[j]] = [sorted[j], sorted[i]];
+                }
+            }
+            
+            renderGrid(sorted);
+        });
+
+        document.getElementById('searchBtn').addEventListener('click', executeSearch);
+        document.getElementById('movieSearch').addEventListener('keypress', (e) => { if (e.key === 'Enter') executeSearch(); });
+
+        function filterNode(type) {
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            if (type === 'all') {
+                document.getElementById('btn-all').classList.add('active');
+                renderGrid(movieData);
+            } else if (type === 'favorites') {
+                document.getElementById('btn-fav').classList.add('active');
+                renderGrid(movieData.filter(m => String(m.favorite).toUpperCase() === "TRUE"));
+            }
+        }
+
+        // Initialize!
+        loadBunkerData();
+    </script>
+</body>
+</html>

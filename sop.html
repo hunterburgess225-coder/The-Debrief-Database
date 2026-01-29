@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOP | The Bunker Archives</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* SOP-SPECIFIC LAYOUT */
+        .sop-section {
+            border: 1px solid var(--nv-green);
+            background: rgba(34, 255, 85, 0.02);
+            padding: 30px;
+            margin-bottom: 30px;
+            position: relative;
+            box-shadow: inset 0 0 10px rgba(34, 255, 85, 0.05);
+        }
+
+        .sop-section h2 {
+            color: var(--nv-green);
+            font-size: 1.5rem;
+            margin-top: 0;
+            border-bottom: 1px solid var(--nv-green);
+            display: inline-block;
+            padding-right: 50px;
+            margin-bottom: 25px;
+            letter-spacing: 2px;
+        }
+
+        .sop-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        .sop-item {
+            border-left: 2px solid var(--nv-green);
+            padding-left: 15px;
+            margin-bottom: 20px;
+        }
+
+        .sop-item strong {
+            color: var(--nv-green);
+            display: block;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .sop-item p {
+            font-size: 0.85rem;
+            line-height: 1.6;
+            opacity: 0.8;
+            margin: 0;
+        }
+
+        .recommendation-list {
+            list-style: none;
+            padding: 0;
+            margin-top: 10px;
+        }
+
+        .recommendation-list li {
+            font-size: 0.8rem;
+            margin-bottom: 5px;
+        }
+
+        .warning-footer {
+            text-align: center;
+            margin: 40px 0;
+            color: #ff4444;
+            font-size: 0.7rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            border: 1px dashed #ff4444;
+            padding: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .sop-grid { grid-template-columns: 1fr; }
+            .glitch-title { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="terminal-overlay"></div>
+    <div class="container">
+        
+        <header class="tactical-header">
+            <div class="header-top">
+                <div class="status-group">
+                    <span class="blink-dot"></span>
+                    <span class="status-text">CLASSIFIED // EYES ONLY</span>
+                </div>
+                <a href="index.html" class="nav-btn">[ BACK TO ARMORY ]</a>
+            </div>
+            <h1 class="glitch-title">S.O.P.</h1>
+            <p style="font-size: 0.7rem; letter-spacing: 2px; opacity: 0.6;">STANDARD OPERATING PROCEDURES & EVALUATION PROTOCOL</p>
+        </header>
+
+        <main>
+            <section class="sop-section">
+                <h2>SECTION I: ARCHIVE MGMT</h2>
+                <div class="sop-grid">
+                    <div class="sop-item">
+                        <strong>The ID Protocol</strong>
+                        <p>All entries must utilize a unique slug ID (e.g., <code>black-hawk-down-2001</code>). This ID serves as the primary key for the Satellite Link and Debrief pages.</p>
+                    </div>
+                    <div class="sop-item">
+                        <strong>Satellite Synchronization</strong>
+                        <p>The database is hosted via Google Sheets. Ensure all columns are formatted as "Plain Text" to prevent data corruption during the JSON fetch process.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="sop-section">
+                <h2>SECTION II: EVALUATION METRICS</h2>
+                <div class="sop-grid">
+                    <div class="sop-item">
+                        <strong>Technical Accuracy</strong>
+                        <p>Focuses on kit authenticity, weapon manipulation, period-correct ballistics, and tactical maneuvers. Points deducted for "Hollywood-isms."</p>
+                    </div>
+                    <div class="sop-item">
+                        <strong>Story Depth</strong>
+                        <p>Assessment of narrative weight, character development, and plot logic. Evaluates if the mission objective is meaningful and well-executed.</p>
+                    </div>
+                    <div class="sop-item">
+                        <strong>Authenticity</strong>
+                        <p>The "Vibe" factor. Evaluates radio etiquette, unit cohesion, and the psychological realism of combat scenarios.</p>
+                    </div>
+                    <div class="sop-item">
+                        <strong>Cinematics & Acting</strong>
+                        <p>Visual fidelity, sound engineering, and the quality of performances. A measure of the film as a professional production.</p>
+                    </div>
+                    <div class="sop-item">
+                        <strong>Re-watchability</strong>
+                        <p>The frequency with which the asset is fit for repeated viewing. High scores indicate an essential part of the regular rotation.</p>
+                    </div>
+                    <div class="sop-item" style="border-left-color: var(--nv-green);">
+                        <strong>Final Score Assessment</strong>
+                        <p>The final numerical value is a Deployment Recommendation:</p>
+                        <ul class="recommendation-list">
+                            <li><span style="color: var(--nv-green);">[9.0 - 10]</span> : MANDATORY VIEWING / MASTERPIECE</li>
+                            <li><span style="color: #fff;">[7.0 - 8.9]</span> : HIGH VALUE INTEL / RECOMMENDED</li>
+                            <li><span style="color: #888;">[5.0 - 6.9]</span> : MARGINAL / PROCEED WITH CAUTION</li>
+                            <li><span style="color: #ff4444;">[0.0 - 4.9]</span> : MISSION FAILURE / ABANDON ASSET</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <div class="warning-footer">
+                *** WARNING: UNAUTHORIZED ACCESS TO ARCHIVAL DATA IS PROHIBITED ***
+            </div>
+        </main>
+
+        <footer class="tactical-footer">
+            <div class="footer-line"></div>
+            <div class="footer-content">
+                <span class="system-id">BUNKER_OS v2.4.0</span>
+                <span class="status-online">SOP REVISION: 01.2024</span>
+            </div>
+        </footer>
+    </div>
+</body>
+</html>

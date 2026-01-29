@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SERVICE RECORD | Personnel File</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* --- PERSONNEL STATS --- */
+        .rank-box { 
+            border: 2px solid var(--nv-green); 
+            background: rgba(34, 255, 85, 0.05);
+            padding: 25px; 
+            margin-bottom: 30px; 
+            display: flex; 
+            align-items: center; 
+            gap: 25px;
+        }
+
+        #rank-icon { font-size: 3.5rem; color: var(--nv-green); text-shadow: 0 0 15px var(--nv-glow); width: 60px; text-align: center; }
+        .stats-text div:first-child { font-size: 0.75rem; opacity: 0.6; letter-spacing: 2px; }
+        .stats-text div:last-child { font-size: 1.8rem; font-weight: 900; color: var(--nv-green); letter-spacing: 3px; }
+
+        /* --- TACTICAL SEARCH --- */
+        .bunker-search-wrap {
+            margin-bottom: 20px;
+            position: relative;
+        }
+        #bunkerSearch {
+            width: 100%;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid var(--nv-green);
+            color: var(--nv-green);
+            font-family: monospace;
+            font-size: 1rem;
+            outline: none;
+            box-sizing: border-box;
+        }
+        #bunkerSearch::placeholder { color: rgba(34, 255, 85, 0.4); }
+
+        /* --- CREATE OP BUTTON --- */
+        .create-op-btn {
+            width: 100%;
+            padding: 20px;
+            background: rgba(34, 255, 85, 0.1);
+            border: 2px dashed var(--nv-green);
+            color: var(--nv-green);
+            font-family: monospace;
+            font-size: 1.1rem;
+            font-weight: bold;
+            letter-spacing: 3px;
+            cursor: pointer;
+            margin-bottom: 50px;
+            transition: 0.3s;
+        }
+        .create-op-btn:hover { background: var(--nv-green); color: #000; box-shadow: 0 0 20px var(--nv-glow); }
+
+        /* --- OPERATIONS LAYOUT --- */
+        .operation-section { 
+            margin-bottom: 60px; 
+            border-left: 4px solid var(--nv-green); 
+            padding-left: 25px; 
+        }
+
+        .operation-title { 
+            font-size: 1.6rem; 
+            color: var(--nv-green); 
+            margin-bottom: 25px; 
+            letter-spacing: 5px; 
+            font-weight: 900;
+        }
+
+        .playlist-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); 
+            gap: 25px; 
+        }
+
+        .intel-tile {
+            position: relative;
+            border: 1px solid rgba(34, 255, 85, 0.4);
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            transition: 0.2s;
+        }
+
+        .intel-tile:hover { transform: translateY(-5px); border-color: var(--nv-green); }
+
+        .intel-tile img { 
+            width: 100%; 
+            aspect-ratio: 2/3; 
+            object-fit: cover;
+            filter: brightness(0.7);
+        }
+
+        .intel-tile:hover img { filter: brightness(1); }
+
+        .tile-label {
+            padding: 10px 5px;
+            font-size: 0.7rem;
+            text-align: center;
+            background: #000;
+            color: #fff;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-top: 1px solid rgba(34, 255, 85, 0.2);
+            text-transform: uppercase;
+        }
+
+        .tile-controls { display: flex; border-top: 1px solid var(--nv-green); }
+        .tile-controls button {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--nv-green);
+            padding: 10px;
+            cursor: pointer;
+        }
+        .tile-controls button:hover { background: var(--nv-green); color: #000; }
+        .btn-delete { color: #ff4444 !important; }
+        .btn-delete:hover { background: #ff4444 !important; color: #000 !important; }
+
+        .empty-msg { padding: 40px; text-align: center; opacity: 0.4; letter-spacing: 2px; border: 1px solid rgba(34,255,85,0.1); }
+    </style>
+</head>
+<body id="terminal-body">
+
+    <div class="terminal-overlay"></div>
+
+    <div class="container">
+        <header class="tactical-header">
+            <div class="header-top">
+                <a href="index.html" class="nav-btn"><< RETURN TO ARMORY</a>
+                <button onclick="wipeData()" class="nav-btn" style="color:#ff4444; border-color:#ff4444;">WIPE ALL DATA</button>
+            </div>
+            <h1 class="glitch-title">SERVICE RECORD</h1>
+        </header>
+
+        <div class="rank-box">
+            <div id="rank-icon">○</div>
+            <div class="stats-text">
+                <div>CURRENT OPERATIONAL RANK:</div>
+                <div id="display-rank">UNASSIGNED</div>
+            </div>
+        </div>
+
+        <div class="bunker-search-wrap">
+            <input type="text" id="bunkerSearch" placeholder="[ SEARCH LOGGED ASSETS... ]" onkeyup="filterBunker()">
+        </div>
+
+        <button class="create-op-btn" onclick="createNewOp()">+ INITIALIZE NEW OPERATION WATCHLIST</button>
+
+        <div id="operations-master-container"></div>
+
+        <footer class="tactical-footer" style="margin-top: 60px;">
+            <div class="footer-line"></div>
+            <div class="footer-content">
+                <span>SYSTEM: BUNKER_OS</span>
+                <span class="status-online">ENCRYPTION: LOCAL_ONLY</span>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        if (localStorage.getItem('bunker-theme') === 'thermal') document.body.classList.add('thermal-mode');
+
+        function renderServiceRecord() {
+            const rank = localStorage.getItem('user-rank') || "RECRUIT";
+            const score = parseInt(localStorage.getItem('user-score')) || 0;
+            document.getElementById('display-rank').innerText = rank.toUpperCase();
+            
+            const icon = document.getElementById('rank-icon');
+            if (score >= 10) icon.innerText = "◈";
+            else if (score >= 8) icon.innerText = "▲";
+            else if (score >= 5) icon.innerText = "◆";
+            else icon.innerText = "○";
+
+            const playlists = JSON.parse(localStorage.getItem('bunker-playlists')) || {};
+            const container = document.getElementById('operations-master-container');
+            container.innerHTML = '';
+
+            const opNames = Object.keys(playlists);
+            if (opNames.length === 0) {
+                container.innerHTML = `<div class="empty-msg">NO ACTIVE OPERATIONS LOGGED. CREATE ONE ABOVE.</div>`;
+                return;
+            }
+
+            opNames.forEach(opName => {
+                const movies = playlists[opName];
+                const section = document.createElement('div');
+                section.className = 'operation-section';
+                section.innerHTML = `
+                    <div class="operation-title">OPERATION: ${opName}</div>
+                    <div class="playlist-grid">
+                        ${movies.map((m, index) => `
+                            <div class="intel-tile" data-title="${m.title.toLowerCase()}">
+                                <a href="debrief.html?id=${m.id}"><img src="${m.poster}" alt="intel"></a>
+                                <div class="tile-label">${m.title.toUpperCase()}</div>
+                                <div class="tile-controls">
+                                    <button onclick="moveAsset('${opName}', ${index}, -1)">↑</button>
+                                    <button onclick="moveAsset('${opName}', ${index}, 1)">↓</button>
+                                    <button class="btn-delete" onclick="removeAsset('${opName}', ${index})">✕</button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                container.appendChild(section);
+            });
+        }
+
+        // NEW: Search Filter Logic
+        function filterBunker() {
+            const query = document.getElementById('bunkerSearch').value.toLowerCase();
+            const tiles = document.querySelectorAll('.intel-tile');
+            const sections = document.querySelectorAll('.operation-section');
+
+            tiles.forEach(tile => {
+                const title = tile.getAttribute('data-title');
+                tile.style.display = title.includes(query) ? 'flex' : 'none';
+            });
+
+            // Hide operation headings if all movies inside are filtered out
+            sections.forEach(section => {
+                const visibleTiles = section.querySelectorAll('.intel-tile[style="display: flex;"]');
+                section.style.display = (visibleTiles.length > 0 || query === "") ? 'block' : 'none';
+            });
+        }
+
+        function createNewOp() {
+            let name = prompt("ENTER CODE NAME FOR NEW OPERATION:");
+            if (name) {
+                let playlists = JSON.parse(localStorage.getItem('bunker-playlists')) || {};
+                const cleanName = name.toUpperCase().trim();
+                if (!playlists[cleanName]) {
+                    playlists[cleanName] = [];
+                    localStorage.setItem('bunker-playlists', JSON.stringify(playlists));
+                    renderServiceRecord();
+                } else {
+                    alert("OPERATION CODE NAME ALREADY IN USE.");
+                }
+            }
+        }
+
+        function moveAsset(opName, index, direction) {
+            let playlists = JSON.parse(localStorage.getItem('bunker-playlists'));
+            let list = playlists[opName];
+            let newIndex = index + direction;
+            if (newIndex >= 0 && newIndex < list.length) {
+                [list[index], list[newIndex]] = [list[newIndex], list[index]];
+                localStorage.setItem('bunker-playlists', JSON.stringify(playlists));
+                renderServiceRecord();
+            }
+        }
+
+        function removeAsset(opName, index) {
+            if (confirm("DISMISS ASSET FROM THIS OPERATION?")) {
+                let playlists = JSON.parse(localStorage.getItem('bunker-playlists'));
+                playlists[opName].splice(index, 1);
+                if (playlists[opName].length === 0) delete playlists[opName];
+                localStorage.setItem('bunker-playlists', JSON.stringify(playlists));
+                renderServiceRecord();
+            }
+        }
+
+        function wipeData() {
+            if (confirm("ERASE ALL LOCAL PERSONNEL DATA?")) {
+                localStorage.clear();
+                window.location.href = 'index.html';
+            }
+        }
+
+        window.onload = renderServiceRecord;
+    </script>
+</body>
+</html>
